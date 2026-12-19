@@ -26,10 +26,16 @@ jobs:
           git merge -X theirs --no-edit pr-35154
           curl -fsSL -o coffeyroast_v2.patch "https://huggingface.co/noMasGPUs/Muse-Glimmer-1.5-30B-CoffeyRoast-GGUF/resolve/main/patches/coffeyroast_v2_llama_cpp.patch" || true
           if [ -s coffeyroast_v2.patch ] && git apply --3way coffeyroast_v2.patch; then
-            git apply coffeyroast_v2.patch
             echo "CoffeyRoast v2 patch applied successfully"
           else
-            echo "::warning::CoffeyRoast v2 patch skipped (download failed or conflict with master + PR 35154)"
+            echo "::warning::CoffeyRoast v2 patch conflicted with master + PR 35154; saving reject hunks and reverting to clean merge"
+            git reset --hard HEAD
+            git clean -fd
+            git apply --reject --whitespace=fix coffeyroast_v2.patch || true
+            echo "=== FAILED HUNKS (.rej) ==="
+            find . -name "*.rej" -exec head -n 60 {} +
+            git reset --hard HEAD
+            git clean -fd
           fi
 
       - name: Install Cuda Toolkit
